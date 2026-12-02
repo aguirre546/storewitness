@@ -136,3 +136,9 @@ Owners can manually prepare an outside or inside snapshot from the current brows
 - Fixed stale store responses, recovery-code leakage between store forms, stale API revision replies, snapshot decode/store-switch races and invalid JPEG headers.
 - Automated validation: 109 website tests and 13 Python connector tests passed. Browser OCR checks passed clear OPEN/CLOSE/CLOSED, dim CLOSE, corrected mirror, and small 4K sign; blank-dark/tiny text stayed uncertain. These are generated controlled examples, not a field accuracy benchmark.
 - No production store data, keys, domain ownership or database schema changed by this release.
+
+## 2 December 2026 color and usability update
+
+Blue and teal navigation, a labelled storefront illustration and a clearer path to status, setup, scanner and demo. Status colors remain semantic: Open green, Closed red, Uncertain amber and Unavailable slate. Light, Dark and System appearance are supported across all seven pages. Operator shortcuts jump to pairing, scanning and owner controls; same-page navigation no longer resets the scroll position. Mobile controls have larger text and touch targets.
+
+Validation: 109 existing website tests passed after the navigation change. Browser checks used temporary local replay data, confirmed a Closed card and retained activity, inspected light/dark desktop views and 320/390px layouts, and checked the evidence and demo pages. This visual release does not establish physical camera range or CCTV field accuracy.
