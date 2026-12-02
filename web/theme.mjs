@@ -1,7 +1,7 @@
 /** Appearance and release notes. Only explicit display choices are stored. */
 const APPEARANCE_KEY = 'storewitness-appearance-v1';
 const RELEASE_KEY = 'storewitness-release-dismissed-v1';
-const RELEASE = '2026-11-23-clarity';
+const RELEASE = '2026-12-02-color';
 const modes = ['system', 'light', 'dark'];
 const root = document.documentElement;
 const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -16,7 +16,7 @@ function applyAppearance() {
   root.style.colorScheme = theme;
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.append(meta); }
-  meta.content = theme === 'dark' ? '#101318' : '#fafafa';
+  meta.content = theme === 'dark' ? '#0a1522' : '#f5f8fc';
 }
 applyAppearance();
 media?.addEventListener?.('change', () => { if (choice === 'system') applyAppearance(); });
@@ -49,8 +49,8 @@ const banner = document.createElement('aside');
 banner.className = 'release-banner';
 banner.setAttribute('aria-label', 'StoreWitness update');
 const bannerText = document.createElement('p');
-const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'Updated scanner. Light and dark themes.';
-const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'Explore the updated sign scanner and new appearance settings.';
+const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'A fresh look. A clearer path.';
+const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'New colors, clearer status cards and shortcuts to your camera tools.';
 bannerText.append(bannerTitle, bannerCopy);
 const bannerOpen = document.createElement('button'); bannerOpen.type = 'button'; bannerOpen.className = 'release-details'; bannerOpen.textContent = 'See what changed';
 const dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'release-dismiss'; dismiss.textContent = '×'; dismiss.setAttribute('aria-label', 'Dismiss update announcement');
@@ -67,13 +67,13 @@ dialog.setAttribute('aria-labelledby', 'site-release-title');
 dialog.setAttribute('aria-describedby', 'site-release-intro');
 // Static trusted copy. No server content or camera information enters this panel.
 dialog.innerHTML = `<div class="release-dialog-top"><p class="release-kicker">STOREWITNESS / PRODUCT UPDATE</p><button type="button" class="release-close" aria-label="Close what’s new">×</button></div>
-  <p class="release-date">23 November 2026</p><h2 id="site-release-title">Made for clearer checks.</h2>
-  <p id="site-release-intro">Updates to help you read the evidence and keep the store’s status useful.</p>
+  <p class="release-date">2 December 2026</p><h2 id="site-release-title">A clearer view of your next trip.</h2>
+  <p id="site-release-intro">A new blue and teal design, with practical controls close at hand.</p>
   <ul class="release-list">
-    <li><span aria-hidden="true">01</span><div><h3>More control over sign scanning</h3><p>Keep more camera detail, position a target sign area, adjust camera zoom where supported, and review image-quality tips. OPEN, CLOSE and CLOSED are supported; unreadable text stays uncertain.</p></div></li>
+    <li><span aria-hidden="true">01</span><div><h3>Color with a purpose</h3><p>Blue and teal guide you through the website. Live status keeps its own colors: green for Open, red for Closed, amber for Uncertain and slate for Unavailable.</p></div></li>
     <li><span aria-hidden="true">02</span><div><h3>A comfortable view in any light</h3><p>Choose Light, Dark or System theme. The same setting follows you across StoreWitness pages on this device.</p></div></li>
-    <li><span aria-hidden="true">03</span><div><h3>More context for a closure</h3><p>Owners can choose to share a recent outside and inside snapshot for the current closure. Photos have visible capture times and expire after 15 minutes.</p></div></li>
-    <li><span aria-hidden="true">04</span><div><h3>Taglish trip alerts</h3><p>The optional voice follows the alarm. Supported phones can vibrate during the alarm and stop vibrating when the voice starts.</p></div></li>
+    <li><span aria-hidden="true">03</span><div><h3>A simpler route to the right tool</h3><p>Check a store, try the camera scanner or watch the demo from the home page. Operator shortcuts jump to pairing, sign scanning and owner controls.</p></div></li>
+    <li><span aria-hidden="true">04</span><div><h3>The same useful features</h3><p>Sign text scanning, saved history, owner breaks, optional closure snapshots and Taglish trip alerts are still available. Use a clear OPEN, CLOSE or CLOSED sign.</p></div></li>
   </ul>
   <p class="release-limit"><strong>A clear sign still matters.</strong> A 10-metre reading range needs a real camera test. Sign size, lens, focus and lighting affect the result. Darkness or an empty view alone does not mean closed.</p>
   <div class="release-dialog-actions"><button type="button" class="release-done">Got it</button><a href="/inspect">Open Camera evidence ↗</a></div>`;
