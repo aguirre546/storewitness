@@ -38,10 +38,34 @@ function fixture(route=()=>undefined){
   loadSignReader:()=>scanner.promise,readSign:async()=>({status:'OPEN',confidence:.9,reason:'Readable OPEN sign'}),detectMarker:()=>({status:'OPEN',confidence:1,reason:'Marker'}),
   fetch:async(path,options)=>{const request={path,options};requests.push(request);const custom=route(request);if(custom!==undefined)return await custom;const id=path.split('/')[3];return response({...board(id),...(path.endsWith('/override')?{override:{expiresAt:Date.now()+900000}}:{})});}
  });
- vm.runInContext(source+'\n;globalThis.__state=()=>({paired,publicId,stream,timer,refreshing,refreshFailures,nextRefresh,starting,readerLoading});',context,{filename:'web/app.mjs'});
+ vm.runInContext(source+'\n;globalThis.__message=message;globalThis.__state=()=>({paired,publicId,stream,timer,refreshing,refreshFailures,nextRefresh,starting,readerLoading});',context,{filename:'web/app.mjs'});
  const connect=async(id,token='key-'+id)=>{element('store-id').value=id;element('pairing-token').value=token;await element('connect-store').onclick();await settle();};
- return {element,connect,requests,events,intervals,scanner,track,state:()=>context.__state(),refresh:()=>[...intervals.values()].find(timer=>timer.ms===5000).fn()};
+ return {element,connect,requests,events,intervals,scanner,track,state:()=>context.__state(),display:data=>context.display(data),message:(text,error)=>context.__message(text,error),refresh:()=>[...intervals.values()].find(timer=>timer.ms===5000).fn()};
 }
+
+test('A corrected store connection and a success message clear an earlier error',async()=>{
+ const f=fixture();f.message('The previous key was rejected.',true);
+ assert.equal(f.element('error-banner').hidden,false);
+ await f.connect('A');assert.equal(f.element('error-banner').hidden,true);
+ assert.equal(f.element('error-text').textContent,'');
+ f.message('A later error.',true);f.message('Saved.');
+ assert.equal(f.element('error-banner').hidden,true);assert.equal(f.element('toast').textContent,'Saved.');
+});
+
+test('Persistent errors can be dismissed explicitly',()=>{
+ const f=fixture();f.message('Camera unavailable.',true);
+ f.element('dismiss-error').onclick();assert.equal(f.element('error-banner').hidden,true);
+ assert.equal(f.element('error-text').textContent,'');
+});
+
+test('Status announcements report meaningful changes without repeating every poll',async()=>{
+ const f=fixture();await f.connect('A');const node=f.element('status-announcement');let writes=0,text=node.textContent;
+ Object.defineProperty(node,'textContent',{get:()=>text,set:value=>{text=value;writes++;},configurable:true});
+ f.display({...board('A'),serverTime:2000,revision:2});assert.equal(writes,0);
+ f.display({...board('A'),status:'CLOSED',reason:'Readable CLOSED sign',serverTime:3000,revision:3});
+ assert.equal(writes,1);assert.match(text,/Closed.*Readable CLOSED sign/);
+ f.display({...board('A'),status:'CLOSED',reason:'Readable CLOSED sign',serverTime:4000,revision:4});assert.equal(writes,1);
+});
 
 test('Stop during OCR preparation cannot restart observation or send a camera reading',async()=>{
  const f=fixture();await f.connect('A');
@@ -81,4 +105,11 @@ test('An interrupted unvalidated connection does not replace the existing owner 
  assert.equal(f.state().paired.id,'A');f.element('stop-observation').onclick();incoming.resolve(response(board('B')));await pending;
  assert.equal(f.state().paired.id,'A');assert.equal(f.state().paired.token,'key-A');
  const attempt=f.requests.find(request=>request.path==='/api/boards/B/pair');assert.equal(attempt.options.headers.authorization,'Bearer unvalidated-key-B');
+});
+
+
+test('A successful camera retry clears an old setup error',async()=>{
+ const f=fixture();f.message('Camera could not open.',true);f.element('scan-mode').value='marker';
+ await f.element('enable-camera').onclick();assert.equal(f.element('error-banner').hidden,true);
+ assert.ok(f.state().stream);f.element('stop-observation').onclick();
 });
