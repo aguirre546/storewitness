@@ -4,6 +4,18 @@ import {captureAge} from './lifecycle.mjs';
 import {initialState,observe,publicStatus,setOverride,clearOverride,settleHistory,HISTORY_LIMIT} from './state.mjs';
 export const hash = async value => [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(x=>x.toString(16).padStart(2,'0')).join('');
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store','x-content-type-options':'nosniff'}});
+const POST_ACTIONS=new Set(['observe','override','clear','pair','rotate','recover','archive','locations','device-key','revoke-device','evidence']);
+async function rateLimit(db,key,now,windowMs){
+ // Keep the expiry outside the opaque hash so existing storage needs no migration.
+ // Legacy hashes have no expiry and are discarded during this one-time transition.
+ const expiresAt=(Math.floor(now/windowMs)+1)*windowMs;
+ const bucket=expiresAt+':'+await hash(key+':'+Math.floor(now/windowMs));
+ await db.prepare("DELETE FROM rate_limits WHERE instr(bucket,':')=0 OR CAST(substr(bucket,1,instr(bucket,':')-1) AS INTEGER)<=?").bind(now).run();
+ const rate=await db.prepare('INSERT INTO rate_limits(bucket,hits) VALUES(?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits').bind(bucket).first();
+ // Run for every insertion, including rejected authentication and quota requests.
+ await db.prepare('DELETE FROM rate_limits WHERE bucket NOT IN (SELECT bucket FROM rate_limits ORDER BY rowid DESC LIMIT 5000)').run();
+ return rate.hits;
+}
 export async function api(request,db,now=Date.now()){
  const url=new URL(request.url), path=url.pathname;
  if(request.method==='GET'&&path==='/api/health'){try{if(!db)throw Error();await db.prepare('SELECT COUNT(*) AS n FROM boards').first();return json({ok:true,storage:true});}catch{return json({ok:false,storage:false},503);}}
@@ -16,16 +28,19 @@ export async function api(request,db,now=Date.now()){
  let data={};if(request.method==='POST'){let body='';const reader=request.body?.getReader();if(reader){let size=0;const chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>(/^\/api\/boards\/[a-f0-9-]{36}\/evidence$/.test(path)?65536:2048)){await reader.cancel();return json({error:'Request too large.'},413);}chunks.push(value);}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}body=new TextDecoder().decode(bytes);}try{data=JSON.parse(body);}catch{return json({error:'Invalid JSON.'},400);}if(data===null||typeof data!=='object'||Array.isArray(data))return json({error:'A JSON object is required.'},400);}
  if(path==='/api/boards'&&request.method==='POST'){
   const name=typeof data.name==='string'?data.name.trim():'';if(!name||name.length>60||!['camera','replay'].includes(data.mode))return json({error:'Enter a store name and valid source.'},400);
-  const bucket=await hash((request.headers.get('cf-connecting-ip')??'local')+':'+Math.floor(now/3600000));
-  const rate=await db.prepare('INSERT INTO rate_limits(bucket,hits) VALUES(?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits').bind(bucket).first();
-  if(rate.hits>10)return json({error:'Creation limit reached. Try again next hour.'},429);
-  await db.prepare('DELETE FROM rate_limits WHERE bucket NOT IN (SELECT bucket FROM rate_limits ORDER BY rowid DESC LIMIT 5000)').run();
-  const count=await db.prepare('SELECT COUNT(*) AS n FROM boards').first();if(count.n>=1000)return json({error:'Prototype board capacity reached.'},429);
+  const hits=await rateLimit(db,(request.headers.get('cf-connecting-ip')??'local')+':create',now,3600000);
+  if(hits>10)return json({error:'Creation limit reached. Try again next hour.'},429);
   const id=crypto.randomUUID(),token=crypto.randomUUID()+crypto.randomUUID();
-  await db.prepare('INSERT INTO boards(id,name,mode,token_hash,state,created_at) VALUES(?,?,?,?,?,?)').bind(id,name,data.mode,await hash(token),JSON.stringify(initialState(now)),now).run();
+  // The count and insert share one SQLite write statement, so competing requests
+  // cannot all reserve the final available place before any one of them inserts.
+  const created=await db.prepare('INSERT INTO boards(id,name,mode,token_hash,state,created_at) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM boards)<1000').bind(id,name,data.mode,await hash(token),JSON.stringify(initialState(now)),now).run();
+  if(created.meta.changes!==1)return json({error:'Prototype board capacity reached.'},429);
   return json({id,name,mode:data.mode,token},201);
  }
  const match=path.match(/^\/api\/boards\/([a-f0-9-]{36})(?:\/(observe|override|clear|pair|rotate|recover|archive|locations|alternatives|device-key|revoke-device|evidence)(?:\/(outside|inside))?)?$/);if(!match||match[3]&&match[2]!=='evidence')return json({error:'Not found.'},404);
+ // Reject read-only routes before loading or settling state. An unsupported
+ // method must not expire history, alter snapshots, or clear an owner override.
+ if(request.method==='POST'&&(!POST_ACTIONS.has(match[2])||match[3]))return json({error:'Method not allowed.'},405);
  const row=await db.prepare('SELECT * FROM boards WHERE id=?').bind(match[1]).first();if(!row)return json({error:'Store not found.'},404);
  let state=JSON.parse(row.state);let settled=settleHistory(state,now);if(Object.values(settled.snapshots??{}).some(s=>s.expiresAt<=now))settled={...settled,snapshots:Object.fromEntries(Object.entries(settled.snapshots).filter(([,s])=>s.expiresAt>now))};
  if(settled!==state){const saved=await db.prepare('UPDATE boards SET state=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(settled),row.id,row.revision).run();if(saved.meta.changes!==1)return json({error:'Another update arrived. Refresh and retry.'},409);state=settled;row.revision++;}
@@ -34,7 +49,7 @@ export async function api(request,db,now=Date.now()){
  if(request.method==='GET'&&match[2]==='evidence'&&match[3]){const visible=visibleSnapshots(state,publicStatus(state,now),now).find(s=>s.slot===match[3]);if(!visible)return json({error:'No current shared snapshot.'},404);const bytes=Uint8Array.from(atob(state.snapshots[match[3]].dataUrl.slice(23)),c=>c.charCodeAt(0));return new Response(bytes,{headers:{'content-type':'image/jpeg','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'"}});}
  if(request.method==='GET'&&!match[2])return json(view(state));
  if(request.method!=='POST'||!match[2])return json({error:'Not found.'},404);
- const authBucket=await hash((request.headers.get('cf-connecting-ip')??'local')+':auth:'+row.id+':'+Math.floor(now/60000));const authRate=await db.prepare('INSERT INTO rate_limits(bucket,hits) VALUES(?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits').bind(authBucket).first();if(authRate.hits>60)return json({error:'Too many owner requests. Wait one minute.'},429);
+ const authHits=await rateLimit(db,(request.headers.get('cf-connecting-ip')??'local')+':auth:'+row.id,now,60000);if(authHits>60)return json({error:'Too many owner requests. Wait one minute.'},429);
  const token=request.headers.get('authorization')?.replace(/^Bearer /,'');const tokenHash=token?await hash(token):null;const device=!!tokenHash&&tokenHash===state.deviceHash;const owner=!!tokenHash&&tokenHash===row.token_hash;const recovering=match[2]==='recover';if(recovering?(!data.recoveryCode||!state.recoveryHash||await hash(String(data.recoveryCode))!==state.recoveryHash):(!owner&&!device))return json({error:recovering?'Invalid recovery code.':'Invalid pairing token.'},401);
  if(device&&!['pair','observe'].includes(match[2]))return json({error:'This connector key can send observations only. Use the owner key for business controls.'},403);
  if(['device-key','revoke-device'].includes(match[2])){const deviceToken=match[2]==='device-key'?crypto.randomUUID()+crypto.randomUUID():null;const next={...state,deviceHash:deviceToken?await hash(deviceToken):null};const saved=await db.prepare('UPDATE boards SET state=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(next),row.id,row.revision).run();if(saved.meta.changes!==1)return json({error:'Another update arrived. Retry.'},409);row.revision++;return json({...view(next),...(deviceToken?{deviceToken}:{})});}
@@ -56,7 +71,8 @@ export async function api(request,db,now=Date.now()){
    if(!Number.isInteger(minutes)||minutes<1||minutes>120)return json({error:'Choose a duration from 1 to 120 whole minutes.'},400);
    next=setOverride(state,{status:data.status,kind:data.kind??'status',reason:String(data.reason??'').slice(0,120),expiresAt:now+minutes*60000},now);
   }
-  else next=clearOverride(state,now);
+  else if(match[2]==='clear')next=clearOverride(state,now);
+  else return json({error:'Method not allowed.'},405);
  }catch{return json({error:'Invalid status change.'},400);}
  const result=await db.prepare('UPDATE boards SET state=?,revision=revision+1 WHERE id=? AND revision=?').bind(JSON.stringify(next),row.id,row.revision).run();
  if(result.meta.changes!==1)return json({error:'Another update arrived. Refresh and retry.'},409);
