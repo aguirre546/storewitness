@@ -1,7 +1,7 @@
 /** Appearance and release notes. Only explicit display choices are stored. */
 const APPEARANCE_KEY = 'storewitness-appearance-v1';
 const RELEASE_KEY = 'storewitness-release-dismissed-v1';
-const RELEASE = '2026-12-02-color';
+const RELEASE = '2026-12-05-reliability';
 const modes = ['system', 'light', 'dark'];
 const root = document.documentElement;
 const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -49,8 +49,8 @@ const banner = document.createElement('aside');
 banner.className = 'release-banner';
 banner.setAttribute('aria-label', 'StoreWitness update');
 const bannerText = document.createElement('p');
-const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'A fresh look. A clearer path.';
-const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'New colors, clearer status cards and shortcuts to your camera tools.';
+const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'More reliable. Easier to set up.';
+const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'Repaired trip reconnects, safer camera cleanup and a Windows CCTV installation package.';
 bannerText.append(bannerTitle, bannerCopy);
 const bannerOpen = document.createElement('button'); bannerOpen.type = 'button'; bannerOpen.className = 'release-details'; bannerOpen.textContent = 'See what changed';
 const dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'release-dismiss'; dismiss.textContent = '×'; dismiss.setAttribute('aria-label', 'Dismiss update announcement');
@@ -67,16 +67,16 @@ dialog.setAttribute('aria-labelledby', 'site-release-title');
 dialog.setAttribute('aria-describedby', 'site-release-intro');
 // Static trusted copy. No server content or camera information enters this panel.
 dialog.innerHTML = `<div class="release-dialog-top"><p class="release-kicker">STOREWITNESS / PRODUCT UPDATE</p><button type="button" class="release-close" aria-label="Close what’s new">×</button></div>
-  <p class="release-date">2 December 2026</p><h2 id="site-release-title">A clearer view of your next trip.</h2>
-  <p id="site-release-intro">A new blue and teal design, with practical controls close at hand.</p>
+  <p class="release-date">5 December 2026</p><h2 id="site-release-title">A more dependable store signal.</h2>
+  <p id="site-release-intro">Reliability repairs and a simpler installation path for participating establishments.</p>
   <ul class="release-list">
-    <li><span aria-hidden="true">01</span><div><h3>Color with a purpose</h3><p>Blue and teal guide you through the website. Live status keeps its own colors: green for Open, red for Closed, amber for Uncertain and slate for Unavailable.</p></div></li>
-    <li><span aria-hidden="true">02</span><div><h3>A comfortable view in any light</h3><p>Choose Light, Dark or System theme. The same setting follows you across StoreWitness pages on this device.</p></div></li>
-    <li><span aria-hidden="true">03</span><div><h3>A simpler route to the right tool</h3><p>Check a store, try the camera scanner or watch the demo from the home page. Operator shortcuts jump to pairing, sign scanning and owner controls.</p></div></li>
-    <li><span aria-hidden="true">04</span><div><h3>The same useful features</h3><p>Sign text scanning, saved history, owner breaks, optional closure snapshots and Taglish trip alerts are still available. Use a clear OPEN, CLOSE or CLOSED sign.</p></div></li>
+    <li><span aria-hidden="true">01</span><div><h3>Trip warnings return after reconnecting</h3><p>A fresh closure warning returns when the connection recovers. The same warning does not repeatedly trigger the alarm.</p></div></li>
+    <li><span aria-hidden="true">02</span><div><h3>Clearer feedback and camera recovery</h3><p>Failed Camera evidence setup releases its camera. Errors are readable in both themes, can be dismissed and clear after a successful action. Meaningful store status changes are announced to screen readers.</p></div></li>
+    <li><span aria-hidden="true">03</span><div><h3>Safer server handling</h3><p>Unsupported actions cannot clear an owner override. Rate-limit records stay bounded and simultaneous requests respect the store capacity limit.</p></div></li>
+    <li><span aria-hidden="true">04</span><div><h3>Windows CCTV setup</h3><p>A separate installation package connects a USB camera or compatible owner-provided RTSP stream. Follow Establishment setup, test your sign and keep the connector computer running.</p></div></li>
   </ul>
   <p class="release-limit"><strong>A clear sign still matters.</strong> A 10-metre reading range needs a real camera test. Sign size, lens, focus and lighting affect the result. Darkness or an empty view alone does not mean closed.</p>
-  <div class="release-dialog-actions"><button type="button" class="release-done">Got it</button><a href="/inspect">Open Camera evidence ↗</a></div>`;
+  <div class="release-dialog-actions"><button type="button" class="release-done">Got it</button><a href="/establishment">Set up the CCTV connector ↗</a></div>`;
 document.body.append(dialog);
 let returnFocus = null;
 function openNews(event) {
