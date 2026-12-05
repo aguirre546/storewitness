@@ -47,7 +47,7 @@ foreach ($name in @('Start-Connector.ps1','Stop-Connector.ps1','Uninstall-Connec
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $target -Recurse -Force
 }
 $id = if ($old) { $old.installId } elseif ($previousData) { $previousData.installId } else { [guid]::NewGuid().ToString() }
-@{product='StoreWitness CCTV Connector';version='2026.12.05';installDirectory=$target;dataDirectory=$data;packageDirectory=(FullPath $PSScriptRoot);port=$Port;installId=$id} | ConvertTo-Json | Set-Content -LiteralPath $marker -Encoding UTF8
+@{product='StoreWitness CCTV Connector';version='2026.12.05.1';installDirectory=$target;dataDirectory=$data;packageDirectory=(FullPath $PSScriptRoot);port=$Port;installId=$id} | ConvertTo-Json | Set-Content -LiteralPath $marker -Encoding UTF8
 New-Item -ItemType Directory -Path $data -Force | Out-Null
 @{product='StoreWitness CCTV Connector data';dataDirectory=$data;installId=$id} | ConvertTo-Json | Set-Content -LiteralPath $dataMarker -Encoding UTF8
 if (-not $NoShortcut) {

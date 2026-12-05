@@ -3,6 +3,7 @@ import base64
 import ctypes
 import datetime as dt
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -70,16 +71,34 @@ def expected_open(schedule, timestamp):
     return (clock >= start and now.weekday() in days) or (clock < end and (now.weekday() - 1) % 7 in days)
 
 
+def sign_wording(value):
+    # Evaluate the entire sign, including separate OCR lines, so NOT + OPEN and
+    # instructions cannot be reduced to a positive status. Keep numeric context.
+    text = re.sub(r"\bWE['’]RE\b", 'WE ARE', str(value).upper())
+    text = re.sub(r'[^A-Z0-9]+', ' ', text).strip()
+    if re.fullmatch(r'(?:OPEN|NOW OPEN|OPEN NOW|(?:YES )?WE ARE (?:NOW )?OPEN)', text):
+        return 'OPEN'
+    if re.fullmatch(r'(?:SORRY )?(?:(?:WE ARE )?(?:NOW |CURRENTLY |TEMPORARILY )?CLOSED?|CLOSED? NOW)(?: (?:TODAY|FOR TODAY|FOR THE DAY|FOR LUNCH|FOR A BREAK))?', text):
+        return 'CLOSED'
+    return None
+
+
 def decide(lines, schedule, timestamp, brightness):
+    lines = list(lines)
     signs = set()
     for text, confidence in lines:
-        if confidence >= .85:
+        if isinstance(confidence, (int, float)) and math.isfinite(confidence) and .85 <= confidence <= 1:
             words = set(re.findall(r'[A-Z]+', str(text).upper()))
             if 'OPEN' in words:
                 signs.add('OPEN')
             if words & {'CLOSE', 'CLOSED'}:
                 signs.add('CLOSED')
     if len(signs) == 1:
+        # Low-confidence neighbouring words still veto a positive reading: a
+        # faint NOT must not disappear just because OPEN was easier to read.
+        wording = sign_wording(' '.join(str(text) for text, _ in lines))
+        if wording != next(iter(signs)):
+            return dict(status='UNCERTAIN', confidence=0, reason='Sign wording is unclear or contains extra context. Use a clear OPEN, CLOSE or CLOSED status sign; instructions and negative phrases cannot confirm store status.', brightness=brightness)
         status = next(iter(signs))
         if status == 'OPEN' and not expected_open(schedule, timestamp):
             return dict(status='UNCERTAIN', confidence=0, reason='OPEN sign conflicts with configured PHT opening hours.', brightness=brightness)

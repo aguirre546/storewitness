@@ -43,6 +43,45 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(expected_open(schedule,dt.datetime(2026,11,14,2,tzinfo=PHT).timestamp()))
         self.assertFalse(expected_open(schedule,dt.datetime(2026,11,15,2,tzinfo=PHT).timestamp()))
 
+    def test_negative_and_contextual_wording_never_confirms_status(self):
+        day = dt.datetime(2026,11,14,12,tzinfo=PHT).timestamp()
+        for text in ['NOT OPEN', 'NOT\nOPEN', 'NOT CLOSED', 'NOT CLOSE', 'WE ARE NOT OPEN',
+                     'WE ARE NOT CLOSED', 'NOT YET OPEN', 'PLEASE CLOSE THE DOOR',
+                     'PLEASE\nCLOSE\nTHE DOOR', 'KEEP THE DOOR CLOSED', 'OPEN THE DOOR',
+                     'DO NOT CLOSE', 'CLOSED CIRCUIT TV', 'OPEN 24', 'OPEN 9AM TO 6PM',
+                     'OPEN/CLOSED', 'SORRY NOT OPEN', 'WE WERE OPEN']:
+            for lines in [[(text,.99)], [(word,.99) for word in text.split()]]:
+                with self.subTest(text=text, lines=lines):
+                    result = decide(lines,config()['schedule'],day,200)
+                    self.assertEqual(result['status'],'UNCERTAIN')
+                    self.assertEqual(result['confidence'],0)
+
+    def test_common_whole_sign_forms_with_separate_ocr_lines(self):
+        day = dt.datetime(2026,11,14,12,tzinfo=PHT).timestamp()
+        forms = {'OPEN':['OPEN','NOW OPEN','OPEN NOW','WE ARE OPEN','YES WE ARE OPEN',
+                         'WE’RE OPEN','YES, WE’RE NOW OPEN!'],
+                 'CLOSED':['CLOSE','CLOSED','NOW CLOSED','CLOSED NOW','CURRENTLY CLOSED',
+                           'TEMPORARILY CLOSED','WE ARE CLOSED','Sorry, we’re closed.',
+                           'SORRY\nWE ARE\nCLOSED','SORRY WE ARE TEMPORARILY CLOSED',
+                           'CLOSED TODAY','CLOSED FOR TODAY','CLOSED FOR THE DAY',
+                           'CLOSED FOR LUNCH','CLOSED FOR A BREAK']}
+        for status, texts in forms.items():
+            for text in texts:
+                for lines in [[(text,.99)],[(word,.99) for word in text.split()]]:
+                    with self.subTest(text=text, lines=lines):
+                        self.assertEqual(decide(lines,config()['schedule'],day,200)['status'],status)
+
+    def test_faint_context_cannot_be_dropped_from_a_clear_status_word(self):
+        day = dt.datetime(2026,11,14,12,tzinfo=PHT).timestamp()
+        for lines in [[('NOT',.3),('OPEN',.99)],[('NOT',.3),('CLOSED',.99)],
+                      [('PLEASE',.3),('CLOSE',.99),('THE DOOR',.3)]]:
+            self.assertEqual(decide(lines,config()['schedule'],day,200)['status'],'UNCERTAIN')
+
+    def test_invalid_confidence_cannot_authorize_a_sign(self):
+        day = dt.datetime(2026,11,14,12,tzinfo=PHT).timestamp()
+        for confidence in [float('nan'),float('inf'),float('-inf'),1.01,-.1]:
+            self.assertEqual(decide([('OPEN',confidence)],config()['schedule'],day,200)['status'],'UNCERTAIN')
+
     @unittest.skipUnless(os.name=='nt','Windows encryption')
     def test_windows_protected_storage_roundtrip_and_no_plain_secrets(self):
         c=dict(config(),kind='rtsp',source='rtsp://demo:private-pass@192.168.1.20/live')

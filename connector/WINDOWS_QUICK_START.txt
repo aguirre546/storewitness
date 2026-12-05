@@ -1,5 +1,5 @@
 StoreWitness CCTV Connector for Windows x64
-Version 2026.12.05 | Victor Aguirre
+Version 2026.12.05.1 | Victor Aguirre
 
 INSTALL
 1. Extract the entire StoreWitness-CCTV-Windows.zip. Keep all files together.

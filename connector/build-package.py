@@ -14,7 +14,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026.12.05'
+VERSION = '2026.12.05.1'
 
 
 def digest(path):

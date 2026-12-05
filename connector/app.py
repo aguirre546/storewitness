@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from core import validate, load_config, save_config
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026.12.05'
+VERSION = '2026.12.05.1'
 DATA_ROOT = (Path(os.environ.get('LOCALAPPDATA', str(Path(sys.executable).parent))) / 'StoreWitness' / 'ConnectorData'
              if getattr(sys, 'frozen', False) else ROOT / 'private')
 SETTINGS = DATA_ROOT / 'setup.dpapi'
@@ -83,7 +83,8 @@ class Connector:
                 self.saved = True
             elif SETTINGS.exists():
                 SETTINGS.unlink()
-            self.status.update(phase='Connected. Run a check without publishing.', last=None, error=None)
+            self.status.update(phase='Connected. Run a check without publishing.', last=None, error=None,
+                               published=False)
 
     def stop(self):
         self.stop_event.set()

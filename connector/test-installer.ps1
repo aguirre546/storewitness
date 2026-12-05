@@ -28,7 +28,7 @@ Assert-Check 'isolated per-user package installed with ownership records' ((Test
 & (Join-Path $target 'Start-Connector.ps1') -NoBrowser
 try {
     $health=Invoke-RestMethod -Uri 'http://127.0.0.1:14332/health' -TimeoutSec 3
-    Assert-Check 'installed runtime serves expected version and does not auto-monitor' ($health.app -eq 'StoreWitness CCTV Connector' -and $health.version -eq '2026.12.05' -and -not $health.monitoring)
+    Assert-Check 'installed runtime serves expected version and does not auto-monitor' ($health.app -eq 'StoreWitness CCTV Connector' -and $health.version -eq '2026.12.05.1' -and -not $health.monitoring)
     $previousHttp=$env:HTTP_PROXY; $previousHttps=$env:HTTPS_PROXY
     $env:HTTP_PROXY='http://127.0.0.1:9'; $env:HTTPS_PROXY='http://127.0.0.1:9'
     try {
