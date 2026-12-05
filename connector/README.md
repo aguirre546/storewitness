@@ -2,7 +2,17 @@
 
 Local Python app for one participating store and one camera. Customers use the existing public StoreWitness website on their phones. The establishment runs this connector on its own Windows computer. There are no paid API keys.
 
-## First-time setup on Windows
+## Install the Windows package
+
+Download [StoreWitness CCTV for Windows x64](https://github.com/aguirre546/storewitness/releases/download/v2026.12.05/StoreWitness-CCTV-Windows.zip), extract the whole ZIP, and double-click `Install.cmd`. The per-user installer includes Python, CPU OCR dependencies and the three default OCR models. It verifies the package's SHA256 manifest before copying files, creates Start/Stop desktop shortcuts, and does not add a Windows service or automatic startup. No administrator access or paid API key is required. The package is unsigned; compare the ZIP's SHA256 with its release notes before running it.
+
+Open **StoreWitness CCTV** on the desktop, then follow the local first-time setup. Monitoring starts only after connecting, testing, and clicking **Start monitoring**. Closing the dashboard tab keeps the local app running. Use the **Stop StoreWitness CCTV** shortcut to close it. Default software is under `%LOCALAPPDATA%\StoreWitness\Connector`; optional Windows-user-encrypted settings are separate under `%LOCALAPPDATA%\StoreWitness\ConnectorData`.
+
+Run `Uninstall-Connector.ps1` from the installed software folder to remove the software. Settings are preserved unless `-RemoveData` is explicitly supplied. For an isolated/custom installation, run `Install-Connector.ps1 -InstallDirectory <dedicated-folder> -DataDirectory <dedicated-data-folder> -Port 4333 -NoShortcut`. Keep this local dashboard on loopback; it is not a remote administration service.
+
+See [WINDOWS_QUICK_START.txt](WINDOWS_QUICK_START.txt) for USB/RTSP setup, private keys, stopping, removal, and camera limitations. Windows 10/11 x64 is the target. Generated-sign and installation tests on the build computer do not prove compatibility with every Windows computer or physical camera.
+
+## First-time setup from source on Windows
 
 1. Install Python 3.11 or later from https://www.python.org/downloads/ . Extract the StoreWitness source ZIP. Keep the connector folder and its files together.
 2. In PowerShell, open this folder and run `./Start-Connector.ps1 -Install`. This installs the pinned open-source dependencies into the local `.venv`; it does not enable billing, change execution policy, or install an always-on Windows service. If script execution is restricted, run `py -3 -m venv .venv`, then `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`, then `.\.venv\Scripts\python.exe app.py`.
@@ -17,7 +27,7 @@ Local Python app for one participating store and one camera. Customers use the e
 ## Operation and privacy
 
 - Checks run about every ten seconds, slower after failures. Each camera/OCR job has a 28-second process limit and network delivery has an eight-second timeout. Captures older than 30 seconds are discarded locally; the API also checks freshness. Camera setup/read time is bounded by process termination. Reopening the camera for each check favors bounded recovery over efficient continuous streaming; camera warm-up and RTSP latency need field testing.
-- The Python process continues monitoring when its dashboard tab is closed. Sleeping, shutting down or closing the terminal stops monitoring. This release does not install automatic startup or a Windows service. Saved setup loads after restart, but monitoring requires an explicit Start.
+- The process continues monitoring when its dashboard tab is closed. Sleeping or shutting down stops monitoring. Source mode also stops when its terminal is closed; the installed package runs in the background until its Stop shortcut is used. This release does not install automatic startup or a Windows service. Saved setup loads after restart, but monitoring requires an explicit Start.
 - A Windows user can opt in to save setup using DPAPI encryption for that Windows login. The camera address and token are encrypted together under `private/setup.dpapi`. Non-Windows systems use session-only setup. A new pairing token requires reconnecting. Do not commit the private folder, models, virtual environment or credentials.
 - The dashboard binds only to `127.0.0.1`, validates Host and per-session setup token, rejects cross-origin writes and limits request size. Do not reverse-proxy it onto the internet. It has no remote administration, multi-user accounts, installer signing or commercial security audit.
 - Frames and extracted lettering are processed locally; this app does not store video or upload images. Only status, confidence, a fixed reason, capture timestamp and observation ID go to the selected StoreWitness service. Camera credentials remain local. OCR dependencies/models are third-party downloads. This connector reads signs, not people/objects or trained shutters. A dark/empty scene remains uncertain without a readable sign.
@@ -36,5 +46,7 @@ Reading from ten metres has not been field-tested or guaranteed. Sign size, came
 ## Development checks
 
 Run `.venv/Scripts/python.exe -m unittest discover -s . -p 'test_*.py'` from this folder. The website's `node --test` suite remains separate. To start without PowerShell, run `.venv/Scripts/python.exe app.py`. Bind address remains loopback; default port is 4332. The public website does not need Python installed on customers' phones.
+
+To build the self-contained Windows x64 ZIP, install `requirements.txt` and `build-requirements.txt` into a Windows x64 Python virtual environment. Run `python build-package.py --output <empty-artifact-folder>`. The builder copies only the explicit public source/runtime assets, includes dependency license notices, hashes all packaged files, and excludes local encrypted settings and the source virtual environment. Its PyInstaller build folder and runtime binaries belong in release artifacts, not the source repository. `test_installation.py` verifies frozen scanner arguments and authenticated same-origin shutdown. The installed executable has a read-only `/health` check and an authenticated `/api/shutdown` action for its local Stop shortcut.
 
 References: [OpenCV VideoCapture](https://docs.opencv.org/4.x/d8/dfe/classcv_1_1VideoCapture.html), [RapidOCR](https://github.com/RapidAI/RapidOCR), [RapidOCR usage](https://rapidai.github.io/RapidOCRDocs/latest/install_usage/rapidocr/usage/).

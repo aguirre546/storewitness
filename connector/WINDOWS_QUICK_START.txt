@@ -1,0 +1,65 @@
+StoreWitness CCTV Connector for Windows x64
+Version 2026.12.05 | Victor Aguirre
+
+INSTALL
+1. Extract the entire StoreWitness-CCTV-Windows.zip. Keep all files together.
+2. Double-click Install.cmd. This uses a process-only PowerShell execution policy;
+   it does not change the computer's policy. No administrator access is needed.
+3. Open the new "StoreWitness CCTV" desktop shortcut. The local setup page opens
+   at http://127.0.0.1:4332 . Python and the CPU OCR models are already included.
+   This package is unsigned. Check the published SHA256 before running it.
+
+FIRST STORE SETUP
+1. Open https://studio.victoraguirre.site/ in your phone or computer browser.
+   In Operator studio, create a camera store. Keep its owner key private.
+2. In the website's private management controls, create a separate connector key.
+   Paste that restricted key and public Store ID into the local connector page.
+   Do not use or share camera passwords in the website or customer link.
+3. USB: select USB webcam and start with camera index 0. Try 1 if necessary.
+   RTSP: select IP camera / DVR / NVR and enter the owner's RTSP or RTSPS stream.
+   It must be reachable from this computer. Wi-Fi alone does not ensure support.
+   Keep the camera on your trusted local network. Do not open router ports.
+4. Choose a tight sign area (X/Y/width/height percentages), mirror correction if
+   needed, and opening hours in Philippine time. Use a clear OPEN/CLOSE/CLOSED sign.
+5. Click Connect and validate store. Then Check once - do not publish.
+   Test OPEN and CLOSE/CLOSED. Unreadable or conflicting signs stay UNCERTAIN.
+6. Click Start monitoring only after testing. Three matching observations at least
+   ten seconds apart confirm a status. Share the customer link on the phone.
+7. Keep the Windows computer awake and connected to the camera and internet.
+
+STOP, RESTART AND REMOVE
+- Closing the browser does not stop the local connector. Use Stop in the dashboard
+  to stop checks, or the "Stop StoreWitness CCTV" shortcut to close the connector.
+- Monitoring requires an explicit Start after every restart. Automatic startup
+  and Windows services are not installed. Sleep/shutdown interrupts monitoring.
+- Optional "Remember setup" encrypts settings for this Windows user with DPAPI.
+- Default software folder: %LOCALAPPDATA%\StoreWitness\Connector
+  Default encrypted settings: %LOCALAPPDATA%\StoreWitness\ConnectorData
+- To remove software: run Uninstall-Connector.ps1 from the software folder.
+  Encrypted settings are preserved unless you explicitly use -RemoveData.
+  Example: powershell -NoProfile -ExecutionPolicy Bypass -File
+  "%LOCALAPPDATA%\StoreWitness\Connector\Uninstall-Connector.ps1" -RemoveData
+- To install on another local port, run Install-Connector.ps1 -Port 4333.
+
+WHAT THIS RELEASE DOES
+One local camera per Store ID; local OCR of OPEN, CLOSE and CLOSED; bounded fresh
+checks; status-only delivery to StoreWitness; encrypted optional saved settings.
+No images/video, recognized text or camera credentials are sent to the website.
+Lighting provides context only. Darkness or no people never proves closure.
+Customer phones need only the public website. They do not install this connector.
+
+LIMITS AND FIELD TEST
+Windows 10/11 x64 package. Physical cameras and other Windows computers still need
+field testing. This release is a prototype, not a certified surveillance product.
+Proprietary cloud-only cameras may not expose RTSP. No ONVIF auto-discovery,
+people/object model, two-camera fusion, mobile background alerts or Google Maps
+listing updates are included. This app uses a local dashboard, not a phone camera
+vendor app. Do not expose http://127.0.0.1:4332 to the internet.
+
+Ten-metre reading is not guaranteed. Test the actual camera, lens, sign size,
+lighting and focus at the intended distance during day and night. A large native
+resolution, optical zoom and tightly cropped sign help; enlarging missing pixels
+does not restore detail. If the sign is unclear, leave the result uncertain.
+
+Keep keys private. Rotate/revoke a connector key from the website if compromised.
+Public support: https://github.com/aguirre546/storewitness/issues

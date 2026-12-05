@@ -30,3 +30,14 @@ Saved setup is opt-in DPAPI for the Windows login. There is no automatic monitor
 - **13 Python tests passed:** the original nine plus native 4K preservation, tight-region/upscale bounds, text-box scaling and sign-word filtering, tiny-text uncertainty without mutation, and a simulated unsupported-USB-resolution fallback with resource cleanup and credential exclusion.
 - Actual OpenCV/RapidOCR generated-fixture jobs after the change: OPEN -> OPEN; CLOSE -> CLOSED; CLOSED -> CLOSED; NONE -> UNCERTAIN. Four complete subprocesses took 2.89-4.36 seconds each in this run; OCR measured from capture took 520-827 milliseconds. No website observation was published by these tests. The 28-second job budget remains unchanged.
 - Physical USB/RTSP fallback, ten-metre reading, changing light, optical zoom and real-store reliability remain unverified. The new tests do not establish an accuracy percentage. Missing dependencies/models may require internet initially; local inference does not remove the website connection requirement for publication.
+
+
+## Windows installation beta - 5 December 2026
+
+The self-contained x64 package includes its Python runtime and three local CPU OCR models. No Python install, administrator access, service or automatic startup is required on the target. The runtime is unsigned. The versioned beta release is linked from Establishment setup.
+
+Fresh verification: all 15 Python tests passed. All 22 PowerShell installation checks passed in a dedicated workspace directory: unrelated/root/drive-relative/network/overlapping directories rejected, isolated install and dashboard startup, no automatic monitoring, generated OPEN/CLOSE/CLOSED/NONE scans with download proxies unavailable, owned-process Stop, data-preserving uninstall, reinstall, refusal to remove unrelated data, and explicit verified data removal. Test shortcuts were disabled to avoid changing the normal Windows desktop.
+
+The actual packaged executable read OPEN as OPEN, CLOSE and CLOSED as CLOSED, and NONE as UNCERTAIN using its bundled models. These generated fixtures do not establish a physical CCTV range, night performance or real camera compatibility. ZIP CRC, all 497 manifest entries, installer/source script equality and exclusion of private/settings files were verified. The final package has 498 files.
+
+Normal Start/Stop handling uses process identity without requiring WMI/CIM access. Camera addresses and keys remain private; no production observations were published by the installer smoke test.

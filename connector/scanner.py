@@ -109,7 +109,7 @@ def analyse(config):
     return dict(**decision, quality=quality, capturedAt=int(captured*1000), durationMs=round((time.time()-captured)*1000))
 
 
-if __name__ == '__main__':
+def main():
     config = json.loads(sys.stdin.read())
     try:
         with open(os.devnull, 'w') as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
@@ -118,3 +118,7 @@ if __name__ == '__main__':
     except Exception:
         print(json.dumps({'error': 'Capture or text scanning failed. Check camera connection, dependencies and model readiness.'}))
         sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

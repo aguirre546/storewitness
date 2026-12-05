@@ -1,6 +1,7 @@
 """StoreWitness establishment connector. Local dashboard: 127.0.0.1:4332."""
 import argparse
 import json
+import os
 import secrets
 import subprocess
 import sys
@@ -14,7 +15,15 @@ from urllib.request import Request, urlopen
 from core import validate, load_config, save_config
 
 ROOT = Path(__file__).resolve().parent
-SETTINGS = ROOT / 'private' / 'setup.dpapi'
+VERSION = '2026.12.05'
+DATA_ROOT = (Path(os.environ.get('LOCALAPPDATA', str(Path(sys.executable).parent))) / 'StoreWitness' / 'ConnectorData'
+             if getattr(sys, 'frozen', False) else ROOT / 'private')
+SETTINGS = DATA_ROOT / 'setup.dpapi'
+
+
+def scanner_command():
+    """A frozen app reuses its own executable; source uses the Python scanner."""
+    return [sys.executable, '--scan'] if getattr(sys, 'frozen', False) else [sys.executable, str(ROOT / 'scanner.py')]
 
 
 def api(config, action, body):
@@ -109,7 +118,7 @@ class Connector:
                 try:
                     # Credentials travel through stdin, never process arguments or logs.
                     creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == 'win32' else 0
-                    process = subprocess.Popen([sys.executable, str(ROOT / 'scanner.py')], stdin=subprocess.PIPE,
+                    process = subprocess.Popen(scanner_command(), stdin=subprocess.PIPE,
                                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                                cwd=ROOT, creationflags=creationflags)
                     with self.lock:
@@ -191,6 +200,8 @@ def serve(port=4332):
                 return self.respond({'error': 'Use the local setup address.'}, 403)
             if self.path == '/':
                 return self.respond((ROOT / 'setup.html').read_text(encoding='utf-8').replace('__SETUP_TOKEN__', csrf), kind='text/html')
+            if self.path == '/health':
+                return self.respond(dict(app='StoreWitness CCTV Connector', version=VERSION, monitoring=connector.snapshot()['running']))
             if self.path in ('/setup.js', '/setup.css'):
                 name = self.path[1:]
                 return self.respond((ROOT / name).read_text(encoding='utf-8'), kind='text/javascript' if name.endswith('.js') else 'text/css')
@@ -214,6 +225,11 @@ def serve(port=4332):
                     connector.start(self.path == '/api/start', raw.get('demoSign', 'OPEN'))
                 elif self.path == '/api/stop':
                     connector.stop()
+                elif self.path == '/api/shutdown':
+                    connector.stop()
+                    result = self.respond(dict(stopping=True))
+                    threading.Thread(target=server.shutdown, daemon=True).start()
+                    return result
                 else:
                     return self.respond({'error': 'Not found.'}, 404)
                 return self.respond(connector.snapshot())
@@ -235,7 +251,18 @@ def serve(port=4332):
         server.server_close()
 
 
-if __name__ == '__main__':
+def main():
+    global SETTINGS
     parser = argparse.ArgumentParser()
     parser.add_argument('--port', type=int, default=4332)
-    serve(parser.parse_args().port)
+    parser.add_argument('--data-dir', type=Path, help='Directory for Windows-user-encrypted setup; never a shared network folder.')
+    args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error('Port must be between 1024 and 65535.')
+    if args.data_dir:
+        SETTINGS = args.data_dir.resolve() / 'setup.dpapi'
+    serve(args.port)
+
+
+if __name__ == '__main__':
+    main()
