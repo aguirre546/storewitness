@@ -67,8 +67,9 @@ async function scan(canvas,region,{mirror=false,preview,crop:customCrop}={}){
   // Do not promote an apparent match whose source letters have almost no detail.
   if(reading.status!=='UNCERTAIN'&&quality.insufficientDetail){reading.status='UNCERTAIN';reading.confidence=0;reading.evidence={...reading.evidence,sign:'UNREADABLE'};reading.reason='The sign letters are too small in the original camera frame. Use a closer view or optical zoom before confirming status.';}
   if(!best||reading.ocrConfidence>best.ocrConfidence||reading.status!=='UNCERTAIN'){best=reading;bestCrop=prepared.crop;}
-  // A conflict needs a smaller target, not a later crop that can hide one word.
-  if(/Both OPEN/.test(result.reason)||reading.status!=='UNCERTAIN')return reading;
+  // Conflicting/contextual wording must not become a positive match when a
+  // later enhancement loses a word such as NOT. Ask for a clearer target.
+  if(result.ambiguousSign||reading.status!=='UNCERTAIN')return reading;
  }
  if(preview&&bestCrop){preview.width=bestCrop.width;preview.height=bestCrop.height;preview.getContext('2d').drawImage(bestCrop,0,0);}
  return {...best,attempts:completed,durationMs:Math.round(performance.now()-started)};

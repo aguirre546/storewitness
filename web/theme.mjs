@@ -1,7 +1,7 @@
 /** Appearance and release notes. Only explicit display choices are stored. */
 const APPEARANCE_KEY = 'storewitness-appearance-v1';
 const RELEASE_KEY = 'storewitness-release-dismissed-v1';
-const RELEASE = '2026-12-05-reliability';
+const RELEASE = '2026-12-06-access-ocr';
 const modes = ['system', 'light', 'dark'];
 const root = document.documentElement;
 const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -49,8 +49,8 @@ const banner = document.createElement('aside');
 banner.className = 'release-banner';
 banner.setAttribute('aria-label', 'StoreWitness update');
 const bannerText = document.createElement('p');
-const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'More reliable. Easier to set up.';
-const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'Repaired trip reconnects, safer camera cleanup and a Windows CCTV installation package.';
+const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'Safer access. Clearer sign readings.';
+const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'Private access backups, careful sign wording, and safer camera and trip alerts.';
 bannerText.append(bannerTitle, bannerCopy);
 const bannerOpen = document.createElement('button'); bannerOpen.type = 'button'; bannerOpen.className = 'release-details'; bannerOpen.textContent = 'See what changed';
 const dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'release-dismiss'; dismiss.textContent = '×'; dismiss.setAttribute('aria-label', 'Dismiss update announcement');
@@ -67,13 +67,13 @@ dialog.setAttribute('aria-labelledby', 'site-release-title');
 dialog.setAttribute('aria-describedby', 'site-release-intro');
 // Static trusted copy. No server content or camera information enters this panel.
 dialog.innerHTML = `<div class="release-dialog-top"><p class="release-kicker">STOREWITNESS / PRODUCT UPDATE</p><button type="button" class="release-close" aria-label="Close what’s new">×</button></div>
-  <p class="release-date">5 December 2026</p><h2 id="site-release-title">A more dependable store signal.</h2>
-  <p id="site-release-intro">Reliability repairs and a simpler installation path for participating establishments.</p>
+  <p class="release-date">6 December 2026</p><h2 id="site-release-title">Access and scanning, checked again.</h2>
+  <p id="site-release-intro">Repairs from the latest website, data and Windows connector audit.</p>
   <ul class="release-list">
-    <li><span aria-hidden="true">01</span><div><h3>Trip warnings return after reconnecting</h3><p>A fresh closure warning returns when the connection recovers. The same warning does not repeatedly trigger the alarm.</p></div></li>
-    <li><span aria-hidden="true">02</span><div><h3>Clearer feedback and camera recovery</h3><p>Failed Camera evidence setup releases its camera. Errors are readable in both themes, can be dismissed and clear after a successful action. Meaningful store status changes are announced to screen readers.</p></div></li>
-    <li><span aria-hidden="true">03</span><div><h3>Safer server handling</h3><p>Unsupported actions cannot clear an owner override. Rate-limit records stay bounded and simultaneous requests respect the store capacity limit.</p></div></li>
-    <li><span aria-hidden="true">04</span><div><h3>Windows CCTV setup</h3><p>A separate installation package connects a USB camera or compatible owner-provided RTSP stream. Follow Establishment setup, test your sign and keep the connector computer running.</p></div></li>
+    <li><span aria-hidden="true">01</span><div><h3>Keep a backup before replacing access</h3><p>Owner replacement and recovery first download a PRIVATE backup. A missing network reply can be checked using the same saved replacement. Keep the file private and verify it downloaded.</p></div></li>
+    <li><span aria-hidden="true">02</span><div><h3>Unclear wording stays uncertain</h3><p>NOT OPEN and instructions such as PLEASE CLOSE THE DOOR no longer count as a confirmed store sign. Keep the selected area on one clear OPEN, CLOSE or CLOSED sign.</p></div></li>
+    <li><span aria-hidden="true">03</span><div><h3>Camera and trip controls follow the page</h3><p>Hiding the page cancels pending camera setup and pauses trip warnings. Returning requests a fresh status. Archive and Restore labels follow the currently connected store.</p></div></li>
+    <li><span aria-hidden="true">04</span><div><h3>Updated Windows CCTV connector</h3><p>Version 2026.12.05.1 includes the sign wording repair and clears the old store’s delivery confirmation when reconnecting. Establishment setup links to the new package and the shared policies.</p></div></li>
   </ul>
   <p class="release-limit"><strong>A clear sign still matters.</strong> A 10-metre reading range needs a real camera test. Sign size, lens, focus and lighting affect the result. Darkness or an empty view alone does not mean closed.</p>
   <div class="release-dialog-actions"><button type="button" class="release-done">Got it</button><a href="/establishment">Set up the CCTV connector ↗</a></div>`;
