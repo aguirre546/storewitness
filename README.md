@@ -7,6 +7,16 @@ Experimental real image analysis: https://studio.victoraguirre.site/inspect
 
 A working community prototype that shares a participating store's latest observed status. It displays the source, confirmation progress, freshness and owner overrides. It does not update Google Maps.
 
+## Windows CCTV installation
+Download [StoreWitness CCTV Connector for Windows x64](https://github.com/aguirre546/storewitness/releases/download/v2026.12.05/StoreWitness-CCTV-Windows.zip), extract the ZIP completely and follow its included installation guide. The package includes a runtime and local CPU OCR models; Python is not required on the establishment computer. Install per user, then use the desktop shortcut and local dashboard at http://127.0.0.1:4332. It supports a USB camera or compatible owner-provided RTSP/RTSPS stream, one camera at a time. It does not install a background auto-start service.
+
+Use [Establishment setup](https://studio.victoraguirre.site/establishment) for pairing, connector-only keys, sign-region calibration, acceptance checks and sharing the customer link. The connector and its computer must stay running. No physical camera model, 10-metre range or night accuracy is certified by this release. Source/developer setup remains in [connector/README.md](connector/README.md).
+
+## Reliability repair - 5 December 2026
+This release repairs all ten defects in the December audit: reconnect warnings, failed-camera cleanup, unsupported API actions, bounded rate counters, atomic board capacity, accessible status announcements, dark error contrast, stale demo wording, Customer home navigation and stale error dismissal. The animated two-camera example remains explicitly a concept. Ordinary OPEN, CLOSE and CLOSED recognition is supported; darkness or no visible people alone does not establish closure.
+
+See [REPAIR_RELEASE_QA.md](REPAIR_RELEASE_QA.md) for evidence and remaining field checks. No database migration is required. The next rate insertion clears old transient rate counters once; stored boards, owner keys and history are preserved.
+
 ## Try the demonstration
 1. Open Operator studio and create a **replay** store. This is clearly labelled demonstration data.
 2. Run OPEN replay. Three acknowledged observations ten seconds apart confirm the state after about twenty seconds.
