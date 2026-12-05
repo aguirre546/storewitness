@@ -11,3 +11,16 @@ test('Pixel brightness is measured, empty input unknown',()=>{assert.equal(brigh
 test('Both CLOSE and CLOSED normalize to CLOSED, case-insensitively',()=>{for(const text of ['CLOSE','CLOSED','close','Closed','Sorry, we are CLOSED.'])assert.equal(assessEvidence({text,ocrConfidence:96}).status,'CLOSED');});
 test('Partial words do not accidentally become opening or closure signs',()=>{for(const text of ['OPENING','REOPEN','CLOSEUP','ENCLOSED'])assert.equal(assessEvidence({text,ocrConfidence:99}).status,'UNCERTAIN');});
 test('OPEN and CLOSE together remain conflicting; low-confidence CLOSE is uncertain',()=>{assert.equal(assessEvidence({text:'OPEN CLOSE',ocrConfidence:99}).status,'UNCERTAIN');assert.equal(assessEvidence({text:'CLOSE',ocrConfidence:79}).status,'UNCERTAIN');});
+test('Negative and contextual wording never becomes a confident store status',()=>{
+ for(const text of ['NOT OPEN','NOT\nOPEN','NOT CLOSED','NOT CLOSE','WE ARE NOT OPEN','WE ARE NOT CLOSED','NOT YET OPEN','PLEASE CLOSE THE DOOR','PLEASE\nCLOSE\nTHE DOOR','KEEP THE DOOR CLOSED','OPEN THE DOOR','DO NOT CLOSE','CLOSED CIRCUIT TV','OPEN 24','OPEN 9AM TO 6PM','OPEN/CLOSED','SORRY NOT OPEN','WE WERE OPEN']){
+  const r=assessEvidence({text,ocrConfidence:99,brightness:200,people:3},schedule,Date.parse('2026-11-12T12:00:00+08:00'));
+  assert.equal(r.status,'UNCERTAIN',text);assert.equal(r.confidence,0,text);assert.equal(r.evidence.sign,'UNREADABLE',text);
+ }
+});
+test('Common whole-sign forms retain opening and closure readings',()=>{
+ const forms={OPEN:['OPEN','NOW OPEN','OPEN NOW','WE ARE OPEN','YES WE ARE OPEN',"WE’RE OPEN","YES, WE’RE NOW OPEN!"],CLOSED:['CLOSE','CLOSED','NOW CLOSED','CLOSED NOW','CURRENTLY CLOSED','TEMPORARILY CLOSED','WE ARE CLOSED',"Sorry, we’re closed.",'SORRY\nWE ARE\nCLOSED','SORRY WE ARE TEMPORARILY CLOSED','CLOSED TODAY','CLOSED FOR TODAY','CLOSED FOR THE DAY','CLOSED FOR LUNCH','CLOSED FOR A BREAK']};
+ for(const [expected,texts] of Object.entries(forms))for(const text of texts)assert.equal(assessEvidence({text,ocrConfidence:99}).status,expected,text);
+});
+test('Invalid or out-of-range OCR confidence cannot authorize a sign',()=>{
+ for(const ocrConfidence of [NaN,Infinity,-Infinity,101,-1])assert.equal(assessEvidence({text:'OPEN',ocrConfidence}).status,'UNCERTAIN');
+});

@@ -11,21 +11,21 @@ const [tripSource,inspectSource]=await Promise.all([source('trip-ui.mjs'),source
 const settle=async()=>{for(let n=0;n<12;n++)await Promise.resolve();};
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
 
-function tripFixture(){
- const elements=new Map(),listeners=new Map(),requests=[],timers=new Map();let plays=0,timerNumber=0;
+function tripFixture({fetchResponse}={}){
+ const elements=new Map(),listeners=new Map(),requests=[],timers=new Map();let plays=0,timerNumber=0,refreshes=0;
  const element=id=>{if(!elements.has(id)){let text='';elements.set(id,{id,hidden:true,checked:false,textWrites:0,get textContent(){return text;},set textContent(value){text=value;this.textWrites++;},children:[],replaceChildren(){this.children=[];},append(...children){this.children.push(...children);}});}return elements.get(id);};
  const add=(name,fn)=>{if(!listeners.has(name))listeners.set(name,[]);listeners.get(name).push(fn);};
  const dispatch=(name,detail)=>(listeners.get(name)??[]).forEach(fn=>fn({detail}));
  const document={hidden:false,getElementById:element,addEventListener:add,createElement:element,createTextNode:text=>({textContent:text})};
  const context=vm.createContext({
   createTripSound:callbacks=>({play:async()=>{plays++;},stop(){callbacks.onPhase('Stopped');},prime:async()=>{}}),tripAlert,absoluteTime:String,
-  document,window:{addEventListener:add},navigator:{},Date,AbortSignal,
+  document,window:{addEventListener:add,dispatchEvent:event=>{if(event.type==='storewitness-refresh')refreshes++;dispatch(event.type,event.detail);}},navigator:{},Date,AbortSignal,Event,
   setTimeout:(fn,ms)=>{const id=++timerNumber;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
-  fetch:async path=>{requests.push(path);return {ok:true,json:async()=>({alternatives:[],serverTime:Date.now()})};}
+  fetch:async path=>{requests.push(path);return fetchResponse?fetchResponse():{ok:true,json:async()=>({alternatives:[],serverTime:Date.now()})};}
  });
  vm.runInContext(tripSource,context,{filename:'web/trip-ui.mjs'});
  const now=Date.now(),data={id:'11111111-1111-4111-8111-111111111111',name:'Trip fixture',mode:'camera',source:'camera',status:'CLOSED',lastSeenAt:now,lastConfirmedAt:now,serverTime:now};
- return {element,dispatch,document,requests,plays:()=>plays,data};
+ return {element,dispatch,document,requests,plays:()=>plays,refreshes:()=>refreshes,data};
 }
 
 test('A reconnect restores the same confirmed closure and alternatives without repeating its alarm',async()=>{
@@ -74,6 +74,50 @@ test('Returning to a visible page restores a closure while a later OPEN reading 
  assert.equal(f.element('trip-alert').hidden,false);assert.equal(f.plays(),1);assert.equal(f.requests.length,before+1);
  f.dispatch('storewitness-status',{...f.data,status:'OPEN',lastSeenAt:Date.now(),serverTime:Date.now()});
  assert.equal(f.element('trip-alert').hidden,true);assert.match(f.element('trip-note').textContent,/currently reports OPEN/);
+});
+
+test('A late hidden closure stays silent and unannounced until a fresh foreground status arrives',async()=>{
+ const f=tripFixture();f.dispatch('storewitness-status',{...f.data,status:'OPEN'});f.element('trip-watch').onclick();await settle();const requests=f.requests.length;
+ f.document.hidden=true;f.dispatch('visibilitychange');f.dispatch('storewitness-status',f.data);await settle();
+ assert.equal(f.plays(),0);assert.equal(f.element('trip-alert').hidden,true);assert.match(f.element('trip-note').textContent,/paused while hidden/);assert.equal(f.requests.length,requests);
+ f.document.hidden=false;f.dispatch('visibilitychange');await settle();
+ assert.equal(f.refreshes(),1);assert.equal(f.plays(),0);assert.equal(f.element('trip-alert').hidden,true);assert.match(f.element('trip-note').textContent,/Waiting for a fresh status/);
+ f.dispatch('storewitness-status',{...f.data,serverTime:Date.now(),lastSeenAt:Date.now()});await settle();
+ assert.equal(f.plays(),1);assert.equal(f.element('trip-alert').hidden,false);assert.equal(f.requests.length,requests+1);
+ f.dispatch('storewitness-status',{...f.data,serverTime:Date.now(),lastSeenAt:Date.now()});assert.equal(f.plays(),1);
+});
+
+test('A hidden unheard closure is discarded when the fresh foreground reading reports OPEN',async()=>{
+ const f=tripFixture();f.dispatch('storewitness-status',{...f.data,status:'OPEN'});f.element('trip-watch').onclick();await settle();
+ f.document.hidden=true;f.dispatch('visibilitychange');f.dispatch('storewitness-status',f.data);
+ f.document.hidden=false;f.dispatch('visibilitychange');f.dispatch('storewitness-status',{...f.data,status:'OPEN',serverTime:Date.now(),lastSeenAt:Date.now()});
+ assert.equal(f.plays(),0);assert.equal(f.element('trip-alert').hidden,true);assert.match(f.element('trip-note').textContent,/currently reports OPEN/);
+});
+
+test('Hidden offline and test-alert events cannot replace the paused watch or restart its audio',async()=>{
+ const f=tripFixture();f.dispatch('storewitness-status',{...f.data,status:'OPEN'});f.element('trip-watch').onclick();
+ f.document.hidden=true;f.dispatch('visibilitychange');f.dispatch('storewitness-offline');f.element('trip-test').onclick();
+ assert.equal(f.plays(),0);assert.equal(f.element('trip-alert').hidden,true);assert.match(f.element('trip-note').textContent,/paused while hidden/);
+});
+
+test('An alternative response arriving after hiding cannot restore its expired list or note',async()=>{
+ const pending=deferred(),f=tripFixture({fetchResponse:()=>pending.promise});f.dispatch('storewitness-status',{...f.data,status:'OPEN'});f.element('trip-watch').onclick();
+ assert.equal(f.requests.length,1);f.document.hidden=true;f.dispatch('visibilitychange');
+ pending.resolve({ok:true,json:async()=>({serverTime:Date.now(),alternatives:[{id:'22222222-2222-4222-8222-222222222222',name:'Late branch',source:'camera',lastSeenAt:Date.now(),distanceKm:null}]})});await settle();
+ assert.equal(f.element('trip-alternatives').children.length,0);assert.match(f.element('trip-alternative-note').textContent,/Return to this page/);
+});
+
+test('Page hide suspends late closure events even before document.hidden changes; pageshow requests a fresh reading',async()=>{
+ const f=tripFixture();f.dispatch('storewitness-status',{...f.data,status:'OPEN'});f.element('trip-watch').onclick();await settle();
+ f.dispatch('pagehide');f.dispatch('storewitness-status',f.data);assert.equal(f.plays(),0);assert.equal(f.element('trip-alert').hidden,true);
+ f.dispatch('pageshow');assert.equal(f.refreshes(),1);assert.equal(f.plays(),0);f.dispatch('storewitness-status',f.data);assert.equal(f.plays(),1);
+});
+
+test('Changing destination cancels the previous watch and clearly asks for a new watch',async()=>{
+ const f=tripFixture();f.dispatch('storewitness-status',f.data);f.element('trip-watch').onclick();await settle();
+ f.dispatch('storewitness-status',{...f.data,id:'22222222-2222-4222-8222-222222222222',name:'New destination'});await settle();
+ assert.equal(f.element('trip-watch').textContent,'Watch this trip');assert.equal(f.element('trip-alert').hidden,true);assert.equal(f.plays(),1);
+ assert.match(f.element('trip-note').textContent,/Destination changed.*new trip watch/);assert.doesNotMatch(f.element('trip-alternative-note').textContent,/OPEN now|No linked location currently/);
 });
 
 function cameraStream(name){
