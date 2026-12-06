@@ -7,8 +7,13 @@ Experimental real image analysis: https://studio.victoraguirre.site/inspect
 
 A working community prototype that shares a participating store's latest observed status. It displays the source, confirmation progress, freshness and owner overrides. It does not update Google Maps.
 
+## Phone app and easier setup - 6 December 2026
+Open [Phone app](https://studio.victoraguirre.site/mobile) for Android and iPhone installation and public Store ID entry. An explicit optional bookmark stores only one public Store ID after preference acceptance. API responses, camera data, private keys and status history are not cached by the service worker. Offline help shows status unavailable. Trip alerts still need the current page open and visible; no locked-screen or background delivery is claimed.
+
+The Windows connector now uses a guided setup with a local test before monitoring. Advanced crop, mirror and opening-hours settings remain available. The browser checks freshness locally during delayed requests and refreshes on returning to the foreground. Back/Forward navigation reloads when its Store ID changes, which clears the previous private owner session. Keep the private recovery details separately.
+
 ## Windows CCTV installation
-Download [StoreWitness CCTV Connector for Windows x64](https://github.com/aguirre546/storewitness/releases/download/v2026.12.05.1/StoreWitness-CCTV-Windows.zip), extract the ZIP completely and follow its included installation guide. The package includes a runtime and local CPU OCR models; Python is not required on the establishment computer. Install per user, then use the desktop shortcut and local dashboard at http://127.0.0.1:4332. It supports a USB camera or compatible owner-provided RTSP/RTSPS stream, one camera at a time. It does not install a background auto-start service.
+Download [StoreWitness CCTV Connector for Windows x64](https://github.com/aguirre546/storewitness/releases/download/v2026.12.06/StoreWitness-CCTV-Windows.zip), extract the ZIP completely and follow its included installation guide. The package includes a runtime and local CPU OCR models; Python is not required on the establishment computer. Install per user, then use the desktop shortcut and local dashboard at http://127.0.0.1:4332. It supports a USB camera or compatible owner-provided RTSP/RTSPS stream, one camera at a time. It does not install a background auto-start service.
 
 Use [Establishment setup](https://studio.victoraguirre.site/establishment) for pairing, connector-only keys, sign-region calibration, acceptance checks and sharing the customer link. The connector and its computer must stay running. No physical camera model, 10-metre range or night accuracy is certified by this release. Source/developer setup remains in [connector/README.md](connector/README.md).
 

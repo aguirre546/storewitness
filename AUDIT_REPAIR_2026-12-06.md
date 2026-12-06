@@ -59,3 +59,16 @@ This is an unsigned community beta. It is ready for a monitored pilot, not a gua
 - Business ownership verification, camera attestation, operational record retirement, stronger distributed-abuse controls, private incident support and production monitoring remain future operational work.
 
 Publishing source, publishing the Windows package, and deploying the Cloudflare Pages site are separate actions. Their final live parity is verified in the coordinating release evidence; local test success alone is not publication proof.
+
+
+## Phone app and guided setup follow-up - 6 December 2026
+
+The follow-up adds an installable Android/iPhone web app at `/mobile`, explicit public-store link validation, and an optional consent-controlled bookmark containing only one public Store ID. The service worker caches only offline help, its stylesheet and four icons. API responses, customer HTML, status, activity, camera frames and credentials remain network-only. Installation does not add locked-screen or background trip alerts.
+
+The Windows connector version 2026.12.06 uses a guided connection/camera/test workflow. USB is the default; IP-camera addresses and demo controls appear only for their respective modes. Sign crop, mirror and Philippine opening-hour controls remain available under advanced settings. The UI requires a completed local test before Start monitoring. Polling cannot re-enable controls during pending actions, replacement setup clears prior readings, an app restart returns to connection steps, and stopping an unfinished test cannot reuse a previous capture. RTSP addresses clear before switching to a plaintext USB input; USB camera indices can be edited without exposing private addresses or keys. A failed encrypted settings write preserves the previous connected session.
+
+The audit also reproduced and repaired Back/Forward showing a previous store under a changed URL, expired status remaining visible during stalled or delayed replies, and trip actions restoring cached closure alerts or stale branch suggestions after connection loss. The page now consumes request transit time when calculating freshness, expires the display locally, and checks fresh status on returning to the foreground. Changing the Store ID through browser history reloads the page and clears the old private owner session. Save access details privately before navigation.
+
+Combined verification: 205/205 Node tests and 22/22 Python tests passed. These include shipped-handler navigation, delayed-response freshness, offline trip guards, connector wizard races, privacy boundaries, mobile link parsing and service-worker cache exclusions. The local setup browser smoke connected an isolated replay fixture, read OPEN with bundled local OCR without publishing, and unlocked monitoring only after the test.
+
+Physical Android/iPhone installation, phone camera/sound/vibration, USB/RTSP camera compatibility, day/night and distance accuracy, independent Windows machines and overnight/sleep recovery still require real-device testing. No ten-metre reading guarantee or all-object detector is claimed.
