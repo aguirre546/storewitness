@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from core import validate, load_config, save_config
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026.12.05.1'
+VERSION = '2026.12.06'
 DATA_ROOT = (Path(os.environ.get('LOCALAPPDATA', str(Path(sys.executable).parent))) / 'StoreWitness' / 'ConnectorData'
              if getattr(sys, 'frozen', False) else ROOT / 'private')
 SETTINGS = DATA_ROOT / 'setup.dpapi'
@@ -64,6 +64,8 @@ class Connector:
             c = self.config
             # Never return saved RTSP address or private token to status requests.
             public = {k: c[k] for k in ('origin', 'store', 'kind', 'roi', 'schedule', 'mirror')} if c else None
+            if public is not None:
+                public['cameraIndex'] = c['source'] if c['kind'] == 'usb' else None
             return dict(**self.status, setup=public, saved=self.saved,
                         publicUrl=c['origin'] + '/?store=' + c['store'] + '&view=customer' if c else None)
 
@@ -76,13 +78,14 @@ class Connector:
             required = 'replay' if config['kind'] == 'demo' else 'camera'
             if board.get('mode') != required or board.get('archived'):
                 raise ValueError('Demo needs a separate replay store. USB/RTSP needs an active camera store.')
-            self.config = config
-            self.saved = False
             if raw.get('remember'):
                 save_config(SETTINGS, config)
-                self.saved = True
             elif SETTINGS.exists():
                 SETTINGS.unlink()
+            # Keep the previous session intact if Windows cannot save/remove settings.
+            # A failed request must never silently switch the connected store.
+            self.config = config
+            self.saved = bool(raw.get('remember'))
             self.status.update(phase='Connected. Run a check without publishing.', last=None, error=None,
                                published=False)
 

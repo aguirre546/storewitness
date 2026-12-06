@@ -1,5 +1,5 @@
 StoreWitness CCTV Connector for Windows x64
-Version 2026.12.05.1 | Victor Aguirre
+Version 2026.12.06 | Victor Aguirre
 
 INSTALL
 1. Extract the entire StoreWitness-CCTV-Windows.zip. Keep all files together.
@@ -19,9 +19,9 @@ FIRST STORE SETUP
    RTSP: select IP camera / DVR / NVR and enter the owner's RTSP or RTSPS stream.
    It must be reachable from this computer. Wi-Fi alone does not ensure support.
    Keep the camera on your trusted local network. Do not open router ports.
-4. Choose a tight sign area (X/Y/width/height percentages), mirror correction if
+4. Open Sign area and opening hours for a tight sign area and mirror correction if
    needed, and opening hours in Philippine time. Use a clear OPEN/CLOSE/CLOSED sign.
-5. Click Connect and validate store. Then Check once - do not publish.
+5. Follow the setup steps to connect the store and camera. Click Check camera - no publishing.
    Test OPEN and CLOSE/CLOSED. Unreadable or conflicting signs stay UNCERTAIN.
 6. Click Start monitoring only after testing. Three matching observations at least
    ten seconds apart confirm a status. Share the customer link on the phone.
@@ -46,7 +46,8 @@ One local camera per Store ID; local OCR of OPEN, CLOSE and CLOSED; bounded fres
 checks; status-only delivery to StoreWitness; encrypted optional saved settings.
 No images/video, recognized text or camera credentials are sent to the website.
 Lighting provides context only. Darkness or no people never proves closure.
-Customer phones need only the public website. They do not install this connector.
+Customer phones use https://studio.victoraguirre.site/mobile for install steps.
+The Android/iPhone web app does not install or run this Windows connector.
 
 LIMITS AND FIELD TEST
 Windows 10/11 x64 package. Physical cameras and other Windows computers still need

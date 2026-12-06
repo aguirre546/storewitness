@@ -15,6 +15,18 @@ def configuration(store):
 
 
 class SetupStateTests(unittest.TestCase):
+    def test_failed_encrypted_save_preserves_the_connected_store(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'SETTINGS', Path(folder) / 'setup.dpapi'):
+            connector = app.Connector()
+            with patch('app.api', return_value={'mode': 'replay'}):
+                connector.configure(configuration('11111111-1111-4111-8111-111111111111'))
+                before = connector.snapshot()
+                replacement = dict(configuration('22222222-2222-4222-8222-222222222222'), remember=True)
+                with patch('app.save_config', side_effect=OSError('Controlled encryption failure')):
+                    with self.assertRaises(OSError):
+                        connector.configure(replacement)
+            self.assertEqual(connector.snapshot(), before)
+
     def test_reconnecting_clears_previous_store_delivery_and_capture(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(app, 'SETTINGS', Path(folder) / 'setup.dpapi'):
             connector = app.Connector()
