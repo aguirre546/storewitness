@@ -6,6 +6,8 @@ import unittest
 from unittest.mock import patch
 
 import app
+import core
+import os
 
 
 def configuration(store):
@@ -15,6 +17,47 @@ def configuration(store):
 
 
 class SetupStateTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', 'Windows encryption')
+    def test_failed_atomic_save_keeps_committed_encrypted_setup_and_cleans_pending(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'setup.dpapi'
+            original = configuration('11111111-1111-4111-8111-111111111111')
+            replacement = dict(configuration('22222222-2222-4222-8222-222222222222'),
+                               kind='rtsp', source='rtsp://fixture:private-camera-pass@192.168.1.20/live')
+            core.save_config(path, original)
+            committed = path.read_bytes()
+            with patch('core.os.replace', side_effect=OSError('Controlled atomic rename failure')):
+                with self.assertRaises(OSError):
+                    core.save_config(path, replacement)
+            self.assertEqual(path.read_bytes(), committed)
+            self.assertEqual(core.load_config(path), original)
+            self.assertFalse(path.with_suffix('.tmp').exists())
+            self.assertNotIn(original['token'].encode(), committed)
+            self.assertNotIn(b'private-camera-pass', committed)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows encryption')
+    def test_partial_encrypted_write_failure_cleans_pending_and_ignores_crash_leftover(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(app, 'SETTINGS', Path(folder) / 'setup.dpapi'):
+            path = app.SETTINGS
+            original = configuration('11111111-1111-4111-8111-111111111111')
+            core.save_config(path, original)
+            write_bytes = Path.write_bytes
+            def partial_write(target, value):
+                write_bytes(target, value[:13])
+                raise OSError('Controlled interrupted write')
+            with patch.object(Path, 'write_bytes', partial_write):
+                with self.assertRaises(OSError):
+                    core.save_config(path, original)
+            self.assertFalse(path.with_suffix('.tmp').exists())
+            self.assertEqual(core.load_config(path), original)
+            # Simulate a real process crash that bypasses finally: only the
+            # committed .dpapi is loaded, never this incomplete pending file.
+            path.with_suffix('.tmp').write_bytes(b'incomplete encrypted write')
+            connector = app.Connector()
+            self.assertEqual(connector.config, original)
+            core.save_config(path, original)
+            self.assertFalse(path.with_suffix('.tmp').exists())
+
     def test_failed_encrypted_save_preserves_the_connected_store(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(app, 'SETTINGS', Path(folder) / 'setup.dpapi'):
             connector = app.Connector()

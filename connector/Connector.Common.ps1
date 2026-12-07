@@ -33,7 +33,20 @@ function Assert-ConnectorSeparate([string]$First,[string]$Second) {
 function Assert-ConnectorDataContents([string]$Path) {
     if (Test-Path -LiteralPath $Path) {
         foreach ($item in Get-ChildItem -LiteralPath $Path -Force) {
-            if ($item.PSIsContainer -or $item.Name -notin @('storewitness-data.json','setup.dpapi','connector.pid') -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Data folder contains unrelated or unexpected files. Files were preserved; choose a dedicated data folder.' }
+            if ($item.PSIsContainer -or $item.Name -notin @('storewitness-data.json','setup.dpapi','setup.tmp','connector.pid') -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Data folder contains unrelated or unexpected files. Files were preserved; choose a dedicated data folder.' }
+            if ($item.Name -eq 'setup.tmp') {
+                # A crash can interrupt the encrypted atomic save. Do not load or
+                # promote the pending file. Accept only the exact bounded regular
+                # file under a matching ownership marker; other contents still
+                # block upgrade/removal, including reparse points above.
+                $recordPath = Join-Path $Path 'storewitness-data.json'
+                if ($item.Length -gt 65536 -or -not (Test-Path -LiteralPath $recordPath -PathType Leaf)) { throw 'Pending settings file has no safe StoreWitness ownership record. Files were preserved.' }
+                $recordItem = Get-Item -LiteralPath $recordPath -Force
+                if ($recordItem.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Pending settings ownership record cannot be a symbolic link. Files were preserved.' }
+                try { $record = Get-Content -LiteralPath $recordPath -Raw | ConvertFrom-Json } catch { throw 'Pending settings ownership record could not be read. Files were preserved.' }
+                $pendingOwnerId = [guid]::Empty
+                if ($record.product -ne 'StoreWitness CCTV Connector data' -or -not $record.dataDirectory -or (Resolve-ConnectorPath $record.dataDirectory) -ne (Resolve-ConnectorPath $Path) -or -not [guid]::TryParse($record.installId,[ref]$pendingOwnerId)) { throw 'Pending settings ownership record does not match this data directory. Files were preserved.' }
+            }
         }
     }
 }

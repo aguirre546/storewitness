@@ -132,8 +132,18 @@ def save_config(path, config):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_suffix('.tmp')
-    pending.write_bytes(encrypted)
-    os.replace(pending, path)
+    try:
+        pending.write_bytes(encrypted)
+        os.replace(pending, path)
+    finally:
+        # Preserve the last committed setup if writing/replacing fails. The
+        # temporary file contains encrypted bytes, but must not strand upgrades.
+        # A power loss can bypass finally; installer recovery recognizes only
+        # this bounded file in an already verified owned data directory.
+        try:
+            pending.unlink(missing_ok=True)
+        except OSError:
+            pass  # Preserve the original save error; retry/recovery stays safe.
 
 
 def load_config(path):

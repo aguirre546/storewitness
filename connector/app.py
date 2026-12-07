@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 from core import validate, load_config, save_config
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026.12.06'
+VERSION = '2026.12.07'
 DATA_ROOT = (Path(os.environ.get('LOCALAPPDATA', str(Path(sys.executable).parent))) / 'StoreWitness' / 'ConnectorData'
              if getattr(sys, 'frozen', False) else ROOT / 'private')
 SETTINGS = DATA_ROOT / 'setup.dpapi'

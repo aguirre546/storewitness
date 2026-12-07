@@ -25,10 +25,17 @@ Expect-Rejected 'reject drive-relative data directory' { & $install -InstallDire
 Expect-Rejected 'reject network share as data directory' { & $install -InstallDirectory $target -DataDirectory '\\localhost\StoreWitness-Not-A-Share\data' -NoShortcut }
 & $install -InstallDirectory $target -DataDirectory $data -Port 14332 -NoShortcut
 Assert-Check 'isolated per-user package installed with ownership records' ((Test-Path -LiteralPath (Join-Path $target 'StoreWitness-Connector.exe')) -and (Test-Path -LiteralPath (Join-Path $data 'storewitness-data.json')))
+$pending=Join-Path $data 'setup.tmp'
+[IO.File]::WriteAllBytes($pending,[byte[]]@(1,2,3,4))
+& $install -InstallDirectory $target -DataDirectory $data -Port 14332 -NoShortcut
+Assert-Check 'upgrade accepts bounded interrupted settings file only inside owned data' ((Test-Path -LiteralPath $pending) -and (Test-Path -LiteralPath (Join-Path $target 'installation.json')))
+[IO.File]::WriteAllBytes($pending,(New-Object byte[] 65537))
+Expect-Rejected 'upgrade rejects oversized pending settings instead of broadening data deletion' { & $install -InstallDirectory $target -DataDirectory $data -Port 14332 -NoShortcut }
+[IO.File]::WriteAllBytes($pending,[byte[]]@(1,2,3,4))
 & (Join-Path $target 'Start-Connector.ps1') -NoBrowser
 try {
     $health=Invoke-RestMethod -Uri 'http://127.0.0.1:14332/health' -TimeoutSec 3
-    Assert-Check 'installed runtime serves expected version and does not auto-monitor' ($health.app -eq 'StoreWitness CCTV Connector' -and $health.version -eq '2026.12.06' -and -not $health.monitoring)
+    Assert-Check 'installed runtime serves expected version and does not auto-monitor' ($health.app -eq 'StoreWitness CCTV Connector' -and $health.version -eq '2026.12.07' -and -not $health.monitoring)
     $previousHttp=$env:HTTP_PROXY; $previousHttps=$env:HTTPS_PROXY
     $env:HTTP_PROXY='http://127.0.0.1:9'; $env:HTTPS_PROXY='http://127.0.0.1:9'
     try {
@@ -44,6 +51,7 @@ $closed=$false;try {Invoke-RestMethod -Uri 'http://127.0.0.1:14332/health' -Time
 Assert-Check 'Stop shortcut closes this connector local listener' $closed
 & (Join-Path $target 'Uninstall-Connector.ps1')
 Assert-Check 'default uninstall preserves encrypted data directory' (-not (Test-Path -LiteralPath $target) -and (Test-Path -LiteralPath (Join-Path $data 'storewitness-data.json')))
+Assert-Check 'default uninstall preserves interrupted encrypted settings file' (Test-Path -LiteralPath $pending)
 & $install -InstallDirectory $target -DataDirectory $data -Port 14332 -NoShortcut
 Assert-Check 'reinstallation recognizes preserved owned settings directory' (Test-Path -LiteralPath (Join-Path $target 'installation.json'))
 'Do not delete unrelated files.' | Set-Content -LiteralPath (Join-Path $data 'keep.txt')
