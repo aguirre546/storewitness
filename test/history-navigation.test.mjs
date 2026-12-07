@@ -98,3 +98,19 @@ test('A reply delayed beyond its remaining freshness window cannot restore OPEN 
  await b.connect('A');await b.advance(6000);delayed.resolve(reply({...board('A'),serverTime:31000}));await settle();await b.advance(0);
  assert.equal(b.element('public-status').textContent,'Unavailable','Network transit must consume the response freshness window');
 });
+
+for(const interruption of ['offline','hidden'])test('A delayed manual history reload cannot restore OPEN after the page becomes '+interruption,async()=>{
+ let gets=0;const delayed=deferred(),b=browser((_path,options)=>options.method==='GET'&&++gets===2?delayed.promise:undefined);
+ await b.connect('A');const reloading=b.element('history-reload').onclick();await settle();
+ if(interruption==='hidden')await b.hide();else await b.emit('offline');
+ assert.equal(b.element('public-status').textContent,'Unavailable');delayed.resolve(reply(board('A')));await reloading;
+ assert.equal(b.element('public-status').textContent,'Unavailable');assert.equal(b.element('history-reload').disabled,false);
+ assert.doesNotMatch(b.element('history-archive-status').textContent,/Loaded saved history/);
+});
+
+test('A delayed manual history reload cannot announce another store history after switching stores',async()=>{
+ let gets=0;const delayed=deferred(),b=browser((path,options)=>path==='/api/boards/A'&&options.method==='GET'&&++gets===2?delayed.promise:undefined);
+ await b.connect('A');const reloading=b.element('history-reload').onclick();await settle();await b.connect('B');
+ delayed.resolve(reply(board('A')));await reloading;
+ assert.equal(b.element('public-store-name').textContent,'Store B');assert.doesNotMatch(b.element('history-archive-status').textContent,/Loaded saved history/);assert.equal(b.element('history-reload').disabled,false);
+});

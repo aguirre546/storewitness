@@ -261,3 +261,86 @@ test('Retry after a pre-commit network failure reuses the original proposal and 
   assert.equal((await call('/api/boards/'+original.id+'/pair',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+backup.privateToken},body:'{}'})).status,200);
  }finally{db.close();}
 });
+
+for(const repeat of ['create-device-key','revoke-device-key'])test('A pending connector key replacement blocks '+repeat+' and leaves a usable displayed key',async()=>{
+ const committed=deferred(),release=deferred();let deviceWrites=0;
+ const {f,db,call,make}=realServerFixture(async({path})=>{if(path.endsWith('/device-key')||path.endsWith('/revoke-device')){deviceWrites++;committed.resolve();await release.promise;}});
+ try{
+  const original=await make('Single connector key');await f.connect(original.id,original.token);
+  const creating=f.element('create-device-key').onclick();await committed.promise;
+  for(const id of ['create-device-key','revoke-device-key','copy-device-key','rotate-token','archive-store','connect-store','override-open'])assert.equal(f.element(id).disabled,true,id+' locked');
+  await f.element(repeat).onclick();f.element('stop-observation').onclick();release.resolve();await creating;
+  assert.equal(deviceWrites,1);assert.ok(f.element('device-key').value);assert.equal(f.element('copy-device-key').disabled,false);
+  assert.equal((await call('/api/boards/'+original.id+'/pair',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+f.element('device-key').value},body:'{}'})).status,200);
+ }finally{release.resolve();db.close();}
+});
+
+test('A pending connector revocation blocks key creation and clears the displayed revoked key',async()=>{
+ const committed=deferred(),release=deferred();let delay=false,writes=0;
+ const {f,db,call,make}=realServerFixture(async({path})=>{if(path.endsWith('/device-key')||path.endsWith('/revoke-device')){writes++;if(delay){committed.resolve();await release.promise;}}});
+ try{
+  const original=await make('Connector revocation');await f.connect(original.id,original.token);await f.element('create-device-key').onclick();const key=f.element('device-key').value;
+  delay=true;const revoking=f.element('revoke-device-key').onclick();await committed.promise;await f.element('create-device-key').onclick();release.resolve();await revoking;
+  assert.equal(writes,2);assert.equal(f.element('device-key').value,'');assert.match(f.element('device-key-message').textContent,/revoked/);
+  assert.equal((await call('/api/boards/'+original.id+'/pair',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:'{}'})).status,401);
+ }finally{release.resolve();db.close();}
+});
+
+for(const competing of ['override-open','override-break','clear-override'])test('A pending CLOSED override blocks '+competing+' until the first action finishes',async()=>{
+ const committed=deferred(),release=deferred();let delay=true,writes=0;
+ const {f,db,call,make}=realServerFixture(async({path})=>{if(path.endsWith('/override')||path.endsWith('/clear')){writes++;if(delay){committed.resolve();await release.promise;}}});
+ try{
+  const original=await make('Ordered owner status');await f.connect(original.id,original.token);
+  const closing=f.element('override-closed').onclick();await committed.promise;
+  for(const id of ['override-open','override-closed','override-break','clear-override','rotate-token','archive-store','create-device-key','connect-store'])assert.equal(f.element(id).disabled,true,id+' locked');
+  await f.element(competing).onclick();assert.equal(writes,1);release.resolve();await closing;
+  assert.equal((await(await call('/api/boards/'+original.id)).json()).status,'CLOSED');assert.match(f.element('override-message').textContent,/applied for 15 minutes/);
+  delay=false;await f.element('clear-override').onclick();assert.equal(writes,2);assert.equal((await(await call('/api/boards/'+original.id)).json()).override,undefined);
+ }finally{release.resolve();db.close();}
+});
+
+test('A pending clear prevents an overlapping newer override and unlocks after completion',async()=>{
+ const committed=deferred(),release=deferred();let clears=0;
+ const {f,db,make}=realServerFixture(async({path})=>{if(path.endsWith('/clear')){clears++;committed.resolve();await release.promise;}});
+ try{
+  const original=await make('Clear ordering');await f.connect(original.id,original.token);await f.element('override-closed').onclick();
+  const clearing=f.element('clear-override').onclick();await committed.promise;await f.element('override-open').onclick();release.resolve();await clearing;
+  assert.equal(clears,1);assert.equal(f.requests.filter(({path})=>path.endsWith('/override')).length,1);assert.equal(f.element('override-open').disabled,false);
+ }finally{release.resolve();db.close();}
+});
+
+for(const action of ['create-device-key','override-closed','archive-store'])test('A pending '+action+' preserves its owner context against switching and recovery',async()=>{
+ const committed=deferred(),release=deferred();let waiting=false;
+ const {f,db,call,make}=realServerFixture(async({path})=>{if(waiting&&(path.endsWith('/device-key')||path.endsWith('/override')||path.endsWith('/archive'))){committed.resolve();await release.promise;}});
+ try{
+  const a=await make('Pending owner A'),b=await make('Unrelated owner B');await f.connect(a.id,a.token);waiting=true;
+  const pending=f.element(action).onclick();await committed.promise;
+  f.element('store-id').value=b.id;f.element('pairing-token').value=b.token;await f.element('connect-store').onclick();await f.element('rotate-token').onclick();await f.element('recover-store').onclick();
+  assert.equal(f.state().paired.id,a.id);assert.equal(f.downloads.length,0);assert.equal(f.requests.filter(({path})=>path==='/api/boards/'+b.id+'/pair').length,0);
+  release.resolve();await pending;assert.equal(f.state().paired.id,a.id);assert.equal(f.state().paired.token,a.token);assert.equal(f.element('connect-store').disabled,false);
+  assert.equal((await call('/api/boards/'+b.id+'/pair',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+b.token},body:'{}'})).status,200);
+  if(action==='create-device-key')assert.ok(f.element('device-key').value);
+ }finally{release.resolve();db.close();}
+});
+
+test('A failed owner action releases its lock so a later correction can succeed',async()=>{
+ const f=fixture(({path})=>path.endsWith('/device-key')?Promise.reject(Error('Connection failed')):undefined);await f.connect('A');
+ await f.element('create-device-key').onclick();assert.match(f.element('device-key-message').textContent,/Connection failed/);
+ for(const id of ['create-device-key','revoke-device-key','rotate-token','archive-store','connect-store','override-open'])assert.equal(f.element(id).disabled,false,id+' restored');
+ await f.element('override-open').onclick();assert.equal(f.requests.filter(({path})=>path.endsWith('/override')).length,1);
+});
+
+for(const action of ['create-device-key','override-closed'])test('An earlier connection reply cannot switch owner context during pending '+action,async()=>{
+ const connecting=deferred(),releaseConnection=deferred(),committed=deferred(),releaseAction=deferred();let delayedId=null,waiting=false;
+ const {f,db,make}=realServerFixture(async({path})=>{
+  if(delayedId&&path==='/api/boards/'+delayedId+'/pair'){connecting.resolve();await releaseConnection.promise;}
+  if(waiting&&(path.endsWith('/device-key')||path.endsWith('/override'))){committed.resolve();await releaseAction.promise;}
+ });
+ try{
+  const a=await make('Stable owner A'),b=await make('Earlier connection B');await f.connect(a.id,a.token);delayedId=b.id;
+  const olderConnection=f.connect(b.id,b.token);await connecting.promise;waiting=true;const mutation=f.element(action).onclick();await committed.promise;
+  releaseConnection.resolve();await olderConnection;assert.equal(f.state().paired.id,a.id);
+  releaseAction.resolve();await mutation;assert.equal(f.state().paired.id,a.id);assert.equal(f.state().paired.token,a.token);
+  if(action==='create-device-key')assert.ok(f.element('device-key').value);else assert.equal(f.element('public-status').textContent,'Closed');
+ }finally{releaseConnection.resolve();releaseAction.resolve();db.close();}
+});
