@@ -70,7 +70,12 @@ export function observe(state, observation, now) {
   const seenAt = Math.min(observedAt, receivedAt);
   const changedSource = state.source !== null && state.source !== observation.source;
   const recoveringStale = state.lastSeenAt !== null && seenAt - state.lastSeenAt >= STALE_MS;
-  const previous = changedSource || recoveringStale ? {
+  // An unreadable/low-confidence interval ends the earlier confirmation run.
+  // Retain its historic label while uncertain, but require three fresh checks
+  // before publishing again, including when the same old label reappears.
+  const recoveringUncertainty = state.latestStatus === 'UNCERTAIN'
+    && observation.status !== 'UNCERTAIN' && confidence >= MIN_CONFIDENCE;
+  const previous = changedSource || recoveringStale || recoveringUncertainty ? {
     ...state, confirmed: null, lastConfirmedAt: null,
     candidate: null, count: 0, lastCountedAt: null,
   } : state;
