@@ -1,7 +1,7 @@
 /** Appearance and release notes. Only explicit display choices are stored. */
 const APPEARANCE_KEY = 'storewitness-appearance-v1';
 const RELEASE_KEY = 'storewitness-release-dismissed-v1';
-const RELEASE = '2026-12-06-phone-setup';
+const RELEASE = '2026-12-07-recovery-audit';
 const modes = ['system', 'light', 'dark'];
 const root = document.documentElement;
 const media = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -49,8 +49,8 @@ const banner = document.createElement('aside');
 banner.className = 'release-banner';
 banner.setAttribute('aria-label', 'StoreWitness update');
 const bannerText = document.createElement('p');
-const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'Easier camera setup. StoreWitness on your phone.';
-const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'A guided Windows setup, Android and iPhone installation, and clearer live-status checks.';
+const bannerTitle = document.createElement('strong'); bannerTitle.textContent = 'Clearer status. Safer owner controls.';
+const bannerCopy = document.createElement('span'); bannerCopy.textContent = 'Fresh confirmation after uncertainty, reliable key controls, and Windows settings recovery.';
 bannerText.append(bannerTitle, bannerCopy);
 const bannerOpen = document.createElement('button'); bannerOpen.type = 'button'; bannerOpen.className = 'release-details'; bannerOpen.textContent = 'See what changed';
 const dismiss = document.createElement('button'); dismiss.type = 'button'; dismiss.className = 'release-dismiss'; dismiss.textContent = '×'; dismiss.setAttribute('aria-label', 'Dismiss update announcement');
@@ -67,13 +67,13 @@ dialog.setAttribute('aria-labelledby', 'site-release-title');
 dialog.setAttribute('aria-describedby', 'site-release-intro');
 // Static trusted copy. No server content or camera information enters this panel.
 dialog.innerHTML = `<div class="release-dialog-top"><p class="release-kicker">STOREWITNESS / PRODUCT UPDATE</p><button type="button" class="release-close" aria-label="Close what’s new">×</button></div>
-  <p class="release-date">6 December 2026</p><h2 id="site-release-title">Your store. Easier to connect.</h2>
-  <p id="site-release-intro">New setup and phone features, with repairs from the latest audit.</p>
+  <p class="release-date">7 December 2026</p><h2 id="site-release-title">Better recovery. Clearer decisions.</h2>
+  <p id="site-release-intro">Repairs from the latest website and CCTV connector audit.</p>
   <ul class="release-list">
-    <li><span aria-hidden="true">01</span><div><h3>Install StoreWitness on your phone</h3><p>Open Phone app for Android and iPhone instructions. Paste a public store link or Store ID. You can choose to remember that public ID after accepting optional storage; no private key is saved.</p></div></li>
-    <li><span aria-hidden="true">02</span><div><h3>A guided Windows camera setup</h3><p>Version 2026.12.06 guides you through the store connection, camera choice and local test. Advanced sign-area and hours settings stay available. Monitoring unlocks after a completed test.</p></div></li>
-    <li><span aria-hidden="true">03</span><div><h3>Old status cannot look current</h3><p>Offline help does not cache store status. Expired readings become Unavailable even while a request stalls. Returning to the app checks fresh status before displaying it.</p></div></li>
-    <li><span aria-hidden="true">04</span><div><h3>Navigation and setup repairs</h3><p>Back and Forward keep the store page matched to its URL. Setup buttons stay locked during pending actions. A failed encrypted settings save keeps the previous store connected.</p></div></li>
+    <li><span aria-hidden="true">01</span><div><h3>Confirm again after uncertainty</h3><p>A clear reading after an uncertain view starts a new three-check confirmation. One frame cannot immediately restore an older Open or Closed status or its closure photo.</p></div></li>
+    <li><span aria-hidden="true">02</span><div><h3>One owner action at a time</h3><p>Key replacement, overrides, breaks and recovery controls wait for the current action to finish. A delayed response cannot display an already replaced connector key or overtake your newer choice.</p></div></li>
+    <li><span aria-hidden="true">03</span><div><h3>History respects offline status</h3><p>A delayed saved-history response cannot make an offline store appear Open. Returning online checks the current store and connection before displaying a fresh result.</p></div></li>
+    <li><span aria-hidden="true">04</span><div><h3>Windows settings recovery</h3><p>Version 2026.12.07 preserves the last saved encrypted setup after an interrupted save. Installer maintenance safely handles an owned incomplete save without treating it as current settings.</p></div></li>
   </ul>
   <p class="release-limit"><strong>A clear sign still matters.</strong> A 10-metre reading range needs a real camera test. Sign size, lens, focus and lighting affect the result. Darkness or an empty view alone does not mean closed.</p>
   <div class="release-dialog-actions"><button type="button" class="release-done">Got it</button><a href="/mobile">Get the phone app</a><a href="/establishment">Set up the CCTV connector</a></div>`;
